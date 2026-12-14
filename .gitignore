@@ -1,0 +1,16 @@
+.build/
+.local/
+.venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+.swiftpm/
+.cache/
+.ruff_cache/
+.pytest_cache/
+.env
+*.wav
+*.aiff
+*.pcm
+*.safetensors
+*.log

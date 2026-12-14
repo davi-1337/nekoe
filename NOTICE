@@ -1,0 +1,24 @@
+Nekoe
+Copyright 2026 Davi Antonio de Oliveira
+
+Nekoe includes original pixel artwork, a Swift menu bar application,
+and an offline inference worker. The MLX weight loading, inference and
+verification code in Engine/ adapts Fonlume 3 Demo and nexo-model,
+Copyright 2026 Davi Antonio de Oliveira, Apache License 2.0.
+Nekoe adds local pipe transport, an independent runtime, short-clip
+handling, edit checks and menu-driven capture. OpenAI Codex assisted
+with implementation, design, testing and documentation.
+
+https://github.com/davi-1337/fonlume-3-demo
+https://github.com/davi-1337/nexo-model
+
+Model files are downloaded separately and keep their original terms.
+The repository does not contain model weights or voice recordings.
+The demo phrases and screenshots use the local speech synthesizer.
+
+https://huggingface.co/davia1337/Fonlume-3-Field-2B
+https://huggingface.co/davia1337/Fonlume-3-Context-3B
+https://huggingface.co/mlx-community/cohere-transcribe-2.0-6bit
+https://huggingface.co/CohereLabs/cohere-transcribe-2.0
+https://huggingface.co/Xylolabs/Nanbeige4.3-3B-MLX-4bit
+https://huggingface.co/Nanbeige/Nanbeige4.3-3B
