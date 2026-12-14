@@ -157,6 +157,10 @@ struct InsertionChecks {
             window.contentView?.addSubview($0)
         }
         precondition(!window.isVisible && !app.isActive && app.keyWindow == nil)
+        precondition(!DesktopSession.available(nil))
+        precondition(!DesktopSession.available([kCGSessionOnConsoleKey: false]))
+        precondition(!DesktopSession.available([kCGSessionOnConsoleKey: true, "CGSSessionScreenIsLocked": true]))
+        precondition(DesktopSession.available([kCGSessionOnConsoleKey: true]))
         try policy()
         try spacing()
         try direct(window, left, right)

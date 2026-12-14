@@ -47,6 +47,10 @@ struct FieldProbe {
     static func main() throws {
         if CommandLine.arguments.contains("--fixture") { fixture(); return }
         signal(SIGPIPE, SIG_IGN)
+        guard DesktopSession.unlocked else {
+            print("Skipped. The desktop session is locked or inactive.")
+            exit(77)
+        }
         guard Insertion.trusted else {
             print("Skipped. The terminal does not have Accessibility access.")
             exit(77)

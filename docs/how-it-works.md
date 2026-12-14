@@ -21,7 +21,7 @@ The interaction follows [Wispr Flow’s hold and release gesture](https://docs.w
 
 The application is a local, ad hoc signed build. It does not request administrator privileges, create a login item or modify the system’s Globe shortcut. Apple documents the [keyboard setting](https://support.apple.com/en-lk/guide/mac-help/-kbdm162/mac) and [microphone permission flow](https://developer.apple.com/documentation/bundleresources/requesting-authorization-for-media-capture-on-macos). Accessibility lets Nekoe update the target field. Input Monitoring may be needed to see key transitions. No general keystroke history is kept.
 
-Nekoe intentionally does not collect a transcript archive. One recoverable phrase stays in memory for 90 seconds, or until replaced, discarded, sleep or exit. The fixed sample uses `say` in a temporary directory that is removed after rendering. Downloaded weights and preferences persist. The destination app and the system clipboard retain what you explicitly send to them.
+Nekoe intentionally does not collect a transcript archive. One recoverable phrase stays in memory for 90 seconds, or until replaced, discarded, screen lock, sleep or exit. The fixed sample uses `say` in a temporary directory that is removed after rendering. Downloaded weights and preferences persist. The destination app and the system clipboard retain what you explicitly send to them.
 
 Some editors do not expose a reliable AX selection. A web editor can ignore Unicode events after accepting them. Check the destination before using **Last text**. There is no guarantee that a third-party app correctly identifies all protected fields. Avoid dictating secrets.
 
@@ -37,7 +37,7 @@ Tests/field.sh
 ```
 
 - `Tests/check.sh` type-checks both app configurations, verifies synthetic audio conversion and key transitions, tests AX policies on hidden controls and checks the Python worker. With `--real`, it runs the pinned models on synthetic speech in both languages.
-- `Tests/field.sh` is optional. It exits with status 77 if the terminal lacks Accessibility permission. It creates its own invisible AppKit fixture, simulates the Fn transitions, changes selection after release and reads back both fields. It uses a test-only process resolver confined to the fixture. No permissions are requested. No global key events are posted.
+- `Tests/field.sh` is optional. It exits with status 77 when the desktop is locked or the terminal lacks Accessibility permission. It creates its own invisible AppKit fixture, simulates the Fn transitions, changes selection after release and reads back both fields. It uses a test-only process resolver confined to the fixture. No permissions are requested. No global key events are posted.
 - The debug probe brings up the real panel, runs a synthetic example and sends the app its own Carbon quit event. Close any running copy first. This checks registration and shutdown. Hardware Fn and microphone tests still need a person at the Mac.
 - `Scripts/gallery.sh` regenerates the screenshots and banner. It also needs ffmpeg. The panel screenshots use a fixed animation frame and simulated permission states. Example text and timings come from the worker. The listening meter uses illustrative levels.
 

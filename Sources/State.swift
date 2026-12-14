@@ -88,6 +88,7 @@ final class State: ObservableObject {
     private var boundTrust = false
     private var tried = Set<String>()
     private var observers = [NSObjectProtocol]()
+    private var distributedObservers = [NSObjectProtocol]()
 
     init(preferences: UserDefaults = .standard, engine: EngineChannel? = nil) {
         self.preferences = preferences
@@ -128,10 +129,35 @@ final class State: ObservableObject {
         for name in [NSWorkspace.willSleepNotification, NSWorkspace.sessionDidResignActiveNotification,
                      NSWorkspace.screensDidSleepNotification] {
             observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.cancel(); self?.forget() }
+                MainActor.assumeIsolated { self?.suspend() }
+            })
+        }
+        for name in [NSWorkspace.didWakeNotification, NSWorkspace.sessionDidBecomeActiveNotification,
+                     NSWorkspace.screensDidWakeNotification] {
+            observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.resume() }
+            })
+        }
+        let notifications = DistributedNotificationCenter.default()
+        for locked in [true, false] {
+            let event = Notification.Name(locked ? "com.apple.screenIsLocked" : "com.apple.screenIsUnlocked")
+            distributedObservers.append(notifications.addObserver(forName: event, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    if locked { self?.suspend() } else { self?.resume() }
+                }
             })
         }
         if !access.ready || !access.canQuit { showPanel?(true) }
+    }
+
+    private func suspend() {
+        cancel()
+        forget()
+    }
+
+    private func resume() {
+        guard launched, !flow.working, DesktopSession.unlocked else { return }
+        bindKeys()
     }
 
     func reload() {
@@ -151,6 +177,8 @@ final class State: ObservableObject {
         let center = NSWorkspace.shared.notificationCenter
         for observer in observers { center.removeObserver(observer) }
         observers.removeAll()
+        for observer in distributedObservers { DistributedNotificationCenter.default().removeObserver(observer) }
+        distributedObservers.removeAll()
     }
 
     private func bindKeys() {
@@ -229,6 +257,7 @@ final class State: ObservableObject {
     }
 
     private func begin() {
+        guard DesktopSession.unlocked else { suspend(); return }
         if page == .sample { leaveDetail() }
         refreshPermissions()
         guard problem == nil else { page = .home; showPanel?(true); return }
@@ -243,7 +272,6 @@ final class State: ObservableObject {
         capturedAt = ProcessInfo.processInfo.systemUptime
         lastTick = 0
         nextPreview = 1.25
-        change(.listening)
         do {
             try microphone.start(level: { [weak self] level in
                 guard let self, self.flow.listening else { return }
@@ -254,6 +282,7 @@ final class State: ObservableObject {
                 }
             }, failure: { [weak self] in self?.captureFailed() })
         } catch { captureFailed(); return }
+        change(.listening)
         insertion.prepare()
         let timer = Timer(timeInterval: 0.10, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.updateRecording() }
@@ -265,7 +294,10 @@ final class State: ObservableObject {
     private func updateRecording() {
         guard flow.listening else { return }
         let elapsed = ProcessInfo.processInfo.systemUptime - capturedAt
-        if Int(elapsed) != meter.seconds { meter.seconds = Int(elapsed) }
+        if Int(elapsed) != meter.seconds {
+            guard DesktopSession.unlocked else { suspend(); return }
+            meter.seconds = Int(elapsed)
+        }
         if elapsed >= 90 { release(); return }
         if live, elapsed >= nextPreview, flow.acceptsPreview {
             // Limit the work of speculative requests. The release always
@@ -349,6 +381,7 @@ final class State: ObservableObject {
     }
 
     private func deliver(_ result: Response) {
+        guard DesktopSession.unlocked else { suspend(); return }
         guard let text = result.text else { return }
         recovery = nil
         do {

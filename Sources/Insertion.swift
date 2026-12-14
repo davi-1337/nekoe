@@ -2,6 +2,20 @@ import AppKit
 @preconcurrency import ApplicationServices
 import Carbon
 
+// Workspace events drive cancellation. The session snapshot is also
+// checked synchronously at the press and write boundaries in case sleep
+// or the lock screen wins a race with an inference notification.
+enum DesktopSession {
+    static func available(_ values: [String: Any]?) -> Bool {
+        guard let values, values[kCGSessionOnConsoleKey] as? Bool == true else { return false }
+        return values["CGSSessionScreenIsLocked"] as? Bool != true
+    }
+
+    static var unlocked: Bool {
+        available(CGSessionCopyCurrentDictionary() as? [String: Any])
+    }
+}
+
 enum InsertionIssue: Error, Equatable {
     case permission, missing, protectedField, unsupported, changed, unconfirmed
 }
@@ -29,7 +43,7 @@ final class Insertion {
     /// Electron may need a moment to expose its accessibility tree. This runtime
     /// hint does not remember a target or change macOS permission settings.
     func prepare() {
-        guard Self.trusted, !IsSecureEventInputEnabled(),
+        guard Self.trusted, DesktopSession.unlocked, !IsSecureEventInputEnabled(),
               let app = NSWorkspace.shared.frontmostApplication,
               app.processIdentifier != getpid(),
               let bundle = app.bundleURL,
@@ -46,7 +60,7 @@ final class Insertion {
 
     func insert(_ text: String, format: Bool) throws {
         guard Self.trusted else { throw InsertionIssue.permission }
-        guard !IsSecureEventInputEnabled() else { throw InsertionIssue.protectedField }
+        guard DesktopSession.unlocked, !IsSecureEventInputEnabled() else { throw InsertionIssue.protectedField }
         guard let pid = frontmostPID(),
               pid != getpid(), pid > 0 else { throw InsertionIssue.missing }
         let app = AXUIElementCreateApplication(pid)
@@ -241,7 +255,7 @@ final class Insertion {
     }
 
     private func focused(_ app: AXUIElement, _ pid: pid_t) throws -> AXUIElement? {
-        guard !IsSecureEventInputEnabled() else { throw InsertionIssue.protectedField }
+        guard DesktopSession.unlocked, !IsSecureEventInputEnabled() else { throw InsertionIssue.protectedField }
         guard frontmostPID() == pid,
               let raw = try Self.read(app, kAXFocusedUIElementAttribute),
               CFGetTypeID(raw) == AXUIElementGetTypeID() else { return nil }
